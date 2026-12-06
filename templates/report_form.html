@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Final report{% endblock %}
+{% block content %}
+<a class="small" href="{{ url_for('incidents.incident_detail', incident_id=incident.id) }}">&larr; {{ incident.incident_number }}</a>
+<h1 class="h3 mb-3">Final report: {{ incident.incident_number }}</h1>
+<p class="text-muted">Fields are pre-filled from your investigation and response actions. Edit them so the report is complete; report quality is part of your score.</p>
+<div class="card"><div class="card-body"><form method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for field, label in sections %}<div class="mb-3"><label class="form-label" for="{{ field }}">{{ label }}</label><textarea class="form-control" id="{{ field }}" name="{{ field }}" rows="3" required>{{ form.get(field) or '' }}</textarea></div>{% endfor %}
+  <button class="btn btn-accent" type="submit">Save final report</button>
+</form></div></div>
+{% endblock %}

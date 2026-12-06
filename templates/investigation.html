@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block title %}Investigate {{ incident.incident_number }}{% endblock %}
+{% block content %}
+<a class="small" href="{{ url_for('incidents.incident_detail', incident_id=incident.id) }}">&larr; {{ incident.incident_number }}</a>
+<h1 class="h3 mb-3">Investigation: {{ incident.title }}</h1>
+<div class="row g-3">
+  <div class="col-xl-6"><h2 class="h5">Evidence to review</h2>{% for e, d in items %}{% include "_evidence_item.html" %}{% endfor %}</div>
+  <div class="col-xl-6"><h2 class="h5">Findings</h2>
+    {% if incident.status == 'OPEN' %}<div class="alert alert-warning">Start the investigation from the incident page before recording findings.</div>{% endif %}
+    {% if current_user.role != 'analyst' %}<div class="alert alert-info">Admins can read findings but only analysts can record them.</div>{% endif %}
+    <div class="card"><div class="card-body">
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <fieldset {{ '' if can_edit else 'disabled' }}>
+      <div class="mb-3"><label class="form-label" for="summary">Investigation summary</label><textarea class="form-control" id="summary" name="summary" rows="3" required>{{ form.get('summary','') }}</textarea></div>
+      <div class="mb-3"><label class="form-label" for="indicators">Indicators identified</label><textarea class="form-control" id="indicators" name="indicators" rows="3" placeholder="One per line, e.g. repeated failed logins from the same IP" required>{{ form.get('indicators','') }}</textarea></div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-6"><label class="form-label" for="threat_type">Threat type</label><select class="form-select" id="threat_type" name="threat_type" required><option value="">Choose...</option>{% for k, v in threat_types.items() %}<option value="{{ k }}" {{ 'selected' if form.get('threat_type')==k }}>{{ v }}</option>{% endfor %}</select></div>
+        <div class="col-md-6"><label class="form-label" for="severity">Severity</label><select class="form-select" id="severity" name="severity" required><option value="">Choose...</option>{% for s in severities %}<option {{ 'selected' if form.get('severity')==s }}>{{ s }}</option>{% endfor %}</select></div></div>
+      <div class="mb-3"><label class="form-label" for="root_cause">Root cause</label><textarea class="form-control" id="root_cause" name="root_cause" rows="2">{{ form.get('root_cause') or '' }}</textarea></div>
+      <div class="mb-3"><label class="form-label" for="recommendation">Recommended action</label><textarea class="form-control" id="recommendation" name="recommendation" rows="2">{{ form.get('recommendation') or '' }}</textarea></div>
+      <button class="btn btn-accent" type="submit">Save findings</button>
+      </fieldset>
+    </form></div></div>
+    <div class="sim-note mt-3">Risk model (educational only, not a production SOC risk engine): 0-25 LOW, 26-50 MEDIUM, 51-75 HIGH, 76-100 CRITICAL. Current risk score: {{ incident.risk_score }}.</div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Activity logs{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Security activity logs</h1>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Time (UTC)</th><th>User</th><th>Action</th><th>Description</th><th>IP</th></tr></thead><tbody>
+{% for l in logs %}<tr><td class="text-nowrap">{{ l.created_at|dt('%Y-%m-%d %H:%M:%S') }}</td><td>{{ l.user.email if l.user else '-' }}</td><td>{{ l.action }}</td><td>{{ l.description }}</td><td>{{ l.ip_address or '-' }}</td></tr>
+{% else %}<tr><td colspan="5" class="text-muted">No activity yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

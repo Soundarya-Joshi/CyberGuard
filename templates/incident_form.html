@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block title %}{{ 'Edit' if incident else 'New' }} incident{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{{ 'Edit ' ~ incident.incident_number if incident else 'Create incident' }}</h1>
+<div class="card"><div class="card-body">
+<form method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% set v = form if form else {} %}
+  <div class="row g-3">
+    {% if not incident %}
+    <div class="col-md-6"><label class="form-label" for="type">Scenario type</label>
+      <select class="form-select" id="type" name="type" required>{% for k, s in SCENARIOS.items() %}<option value="{{ k }}" {{ 'selected' if v.get('type')==k }}>{{ s.label }}</option>{% endfor %}</select>
+      <div class="form-text">Evidence is generated automatically for the chosen scenario. Leave fields blank to use scenario defaults.</div></div>
+    {% endif %}
+    <div class="col-md-6"><label class="form-label" for="title">Title</label><input class="form-control" id="title" name="title" maxlength="200" value="{{ v.get('title') or (incident.title if incident else '') }}"></div>
+    <div class="col-12"><label class="form-label" for="description">Description</label><textarea class="form-control" id="description" name="description" rows="3">{{ v.get('description') or (incident.description if incident else '') }}</textarea></div>
+    <div class="col-md-3"><label class="form-label" for="severity">Initial severity</label><select class="form-select" id="severity" name="severity">
+      {% for s in SEVERITIES %}<option {{ 'selected' if (v.get('severity') or (incident.severity if incident else 'MEDIUM')) == s }}>{{ s }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label" for="assigned_to">Assign analyst</label><select class="form-select" id="assigned_to" name="assigned_to"><option value="">Unassigned</option>
+      {% for a in analysts %}<option value="{{ a.id }}" {{ 'selected' if (incident and incident.assigned_to == a.id) or v.get('assigned_to')|string == a.id|string }}>{{ a.name }}</option>{% endfor %}</select></div>
+    {% if not incident %}
+    <div class="col-md-2"><label class="form-label" for="affected_user">Affected user</label><input class="form-control" id="affected_user" name="affected_user" maxlength="100" value="{{ v.get('affected_user','') }}"></div>
+    <div class="col-md-2"><label class="form-label" for="source_ip">Source IP</label><input class="form-control" id="source_ip" name="source_ip" maxlength="45" value="{{ v.get('source_ip','') }}"></div>
+    <div class="col-md-2"><label class="form-label" for="affected_asset">Asset</label><input class="form-control" id="affected_asset" name="affected_asset" maxlength="255" value="{{ v.get('affected_asset','') }}"></div>
+    {% endif %}
+  </div>
+  <div class="mt-4"><button class="btn btn-accent" type="submit">Save incident</button> <a class="btn btn-outline-secondary" href="{{ url_for('incidents.incident_list') }}">Cancel</a></div>
+</form></div></div>
+{% endblock %}

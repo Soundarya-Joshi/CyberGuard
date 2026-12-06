@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% from "_macros.html" import sev, status %}{% block title %}Incidents{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">Incidents</h1>
+  {% if current_user.is_admin %}<a class="btn btn-accent" href="{{ url_for('incidents.incident_new') }}">New incident</a>{% endif %}</div>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-4"><input class="form-control" name="q" placeholder="Search title, number or user" value="{{ filters.get('q','') }}"></div>
+  <div class="col-6 col-md-2"><select class="form-select" name="severity"><option value="">All severities</option>{% for s in SEVERITIES %}<option {{ 'selected' if filters.get('severity')==s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><select class="form-select" name="type"><option value="">All types</option>{% for k, v in THREAT_TYPES.items() %}<option value="{{ k }}" {{ 'selected' if filters.get('type')==k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><select class="form-select" name="status"><option value="">All statuses</option>{% for s in STATUSES %}<option {{ 'selected' if filters.get('status')==s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-1"><button class="btn btn-outline-info w-100" type="submit">Filter</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+  <thead><tr><th>ID</th><th>Number</th><th>Title</th><th>Type</th><th>Severity</th><th>Status</th><th>Created</th><th>Analyst</th><th>Actions</th></tr></thead>
+  <tbody>
+  {% for i in incidents %}<tr>
+    <td>{{ i.id }}</td><td>{{ i.incident_number }}</td><td>{{ i.title }}</td><td>{{ THREAT_TYPES.get(i.type, i.type) }}</td>
+    <td>{{ sev(i.severity) }}</td><td>{{ status(i.status) }}</td><td>{{ i.created_at|dt }}</td><td>{{ i.assignee.name if i.assignee else 'Unassigned' }}</td>
+    <td class="text-nowrap">
+      <a class="btn btn-sm btn-outline-info" href="{{ url_for('incidents.incident_detail', incident_id=i.id) }}">View</a>
+      {% if current_user.role == 'analyst' and i.status not in ('CLOSED',) %}<a class="btn btn-sm btn-accent" href="{{ url_for('investigation.investigation', incident_id=i.id) }}">Investigate</a>{% endif %}
+      {% if current_user.is_admin %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('incidents.incident_edit', incident_id=i.id) }}">Edit</a>
+      <form class="d-inline" method="post" action="{{ url_for('incidents.incident_delete', incident_id=i.id) }}" data-confirm="Delete {{ i.incident_number }} and all its evidence?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger" type="submit">Delete</button></form>{% endif %}
+    </td></tr>
+  {% else %}<tr><td colspan="9" class="text-muted">No incidents match these filters.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% from "_macros.html" import sev, status %}{% block title %}Reports{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Incident reports</h1>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+  <thead><tr><th>Report</th><th>Incident</th><th>Type</th><th>Severity</th><th>Analyst</th><th>Date</th><th></th></tr></thead><tbody>
+  {% for r in reports %}<tr><td>#{{ r.id }}</td><td>{{ r.incident.incident_number }}</td><td>{{ THREAT_TYPES.get(r.incident.type) }}</td><td>{{ sev(r.incident.severity) }}</td><td>{{ r.author.name }}</td><td>{{ r.created_at|dt }}</td>
+    <td class="text-nowrap"><a class="btn btn-sm btn-outline-info" href="{{ url_for('reports.report_detail', report_id=r.id) }}">View</a> <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('reports.report_pdf', report_id=r.id) }}">PDF</a></td></tr>
+  {% else %}<tr><td colspan="7" class="text-muted">No reports yet. Resolve an incident and write its final report.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

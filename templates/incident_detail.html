@@ -1,0 +1,70 @@
+{% extends "base.html" %}{% from "_macros.html" import sev, status, mark %}{% block title %}{{ incident.incident_number }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div><div class="text-muted small">{{ incident.incident_number }} &middot; {{ THREAT_TYPES.get(incident.type) }}</div>
+    <h1 class="h3 mb-1">{{ incident.title }}</h1>
+    <div class="d-flex flex-wrap gap-2 align-items-center">{{ sev(incident.severity) }} {{ status(incident.status) }}
+      <span class="small text-muted">Risk score {{ incident.risk_score }}/100 &middot; Created {{ incident.created_at|dt }} UTC &middot; Analyst: {{ incident.assignee.name if incident.assignee else 'Unassigned' }}</span></div></div>
+  <div class="d-flex gap-2"><a class="btn btn-outline-info" href="{{ url_for('incidents.evidence_view', incident_id=incident.id) }}">Evidence</a>
+    {% if current_user.role == 'analyst' %}<a class="btn btn-accent" href="{{ url_for('investigation.investigation', incident_id=incident.id) }}">Investigation form</a>{% endif %}</div>
+</div>
+
+<div class="card mb-3"><div class="card-body"><div class="steps">{% for s in steps %}<span class="step {{ s.state }}">{{ s.label }}</span>{% endfor %}</div></div></div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header">A. Incident description</div><div class="card-body">
+      <p>{{ incident.description }}</p>
+      <div class="row small text-muted"><div class="col-md-4">Affected user: <span class="text-light">{{ incident.affected_user }}</span></div><div class="col-md-4">Source IP: <span class="text-light">{{ incident.source_ip }}</span></div><div class="col-md-4">Asset: <span class="text-light">{{ incident.affected_asset }}</span></div></div></div></div>
+
+    <div class="card mb-3"><div class="card-header d-flex justify-content-between">B. Evidence <a class="small" href="{{ url_for('incidents.evidence_view', incident_id=incident.id) }}">Open full evidence</a></div>
+      <ul class="list-group list-group-flush">{% for e in incident.evidence %}<li class="list-group-item bg-transparent text-light d-flex justify-content-between"><span>{{ e.title }}</span><span class="badge text-bg-secondary">{{ e.evidence_type }}</span></li>{% endfor %}</ul></div>
+
+    <div class="card mb-3"><div class="card-header">C. Investigation notes</div><div class="card-body">
+      {% set inv = incident.investigation %}
+      {% if inv %}<dl class="mb-0">
+        <dt>Summary</dt><dd>{{ inv.summary }}</dd><dt>Indicators identified</dt><dd style="white-space:pre-line">{{ inv.indicators }}</dd>
+        <dt>Threat type / severity</dt><dd>{{ THREAT_TYPES.get(inv.threat_type) }} / {{ sev(inv.severity) }}</dd>
+        <dt>Root cause</dt><dd>{{ inv.root_cause or '-' }}</dd><dt>Recommended action</dt><dd>{{ inv.recommendation or '-' }}</dd>
+        <dt>Recorded by</dt><dd class="mb-0">{{ inv.analyst.name }} on {{ inv.updated_at|dt }} UTC</dd></dl>
+      {% else %}<p class="text-muted mb-0">No findings recorded yet. Start the investigation, then complete the investigation form.</p>{% endif %}</div></div>
+
+    <div class="card mb-3"><div class="card-header">D. Response actions</div>
+      <div class="table-responsive"><table class="table mb-0 align-middle"><thead><tr><th>Time</th><th>Action</th><th>Result</th><th>By</th></tr></thead><tbody>
+        {% for a in incident.actions %}<tr><td class="text-nowrap">{{ a.created_at|dt('%H:%M:%S') }}</td><td>{{ ACTION_LABELS[a.action_type] }}</td><td>{{ a.result }}</td><td>{{ a.user.name }}</td></tr>
+        {% else %}<tr><td colspan="4" class="text-muted">No actions performed yet.</td></tr>{% endfor %}</tbody></table></div></div>
+
+    <div class="card mb-3"><div class="card-header">F. Score</div><div class="card-body">
+      {% if score %}
+      <div class="text-uppercase small text-muted">Simulation completed</div><div class="score-big">{{ score.total_score }}<span class="fs-5 text-muted">/100</span></div>
+      <div class="row mt-2">{% for key, label in [('threat','Threat identification'),('evidence','Evidence analysis'),('severity','Severity'),('containment','Containment'),('recovery','Recovery'),('report','Report')] %}
+        <div class="col-6 col-md-4 mb-2">{{ mark(breakdown[key].level) }} {{ label }} <span class="text-muted">({{ breakdown[key].score }}/{{ breakdown[key].max }})</span></div>{% endfor %}</div>
+      <div class="sim-note mt-2">Educational scoring model: compares your work with the scenario answer key. Not a production SOC risk engine.</div>
+      {% else %}<p class="text-muted mb-0">The score appears when the incident is resolved.</p>{% endif %}</div></div>
+
+    <div class="card mb-3"><div class="card-header">G. Final report</div><div class="card-body">
+      {% if incident.report %}<a class="btn btn-outline-info" href="{{ url_for('reports.report_detail', report_id=incident.report.id) }}">View report</a>
+        <a class="btn btn-outline-info" href="{{ url_for('reports.report_pdf', report_id=incident.report.id) }}">Download PDF report</a>
+        {% if current_user.role == 'analyst' and incident.assigned_to == current_user.id %}<a class="btn btn-outline-secondary" href="{{ url_for('reports.report_form', incident_id=incident.id) }}">Edit report</a>{% endif %}
+      {% elif current_user.role == 'analyst' and incident.status in ('RESOLVED','CLOSED') %}<a class="btn btn-accent" href="{{ url_for('reports.report_form', incident_id=incident.id) }}">Write final report</a>
+      {% else %}<p class="text-muted mb-0">The final report can be written after the incident is resolved.</p>{% endif %}</div></div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-header">Simulated response actions</div><div class="card-body">
+      <div id="action-result" role="status"></div>
+      {% if current_user.role == 'analyst' %}
+      <div class="d-grid gap-2">{% for key, label in ACTION_LABELS.items() %}
+        <button class="btn {{ 'btn-accent' if actions[key] else 'btn-outline-secondary' }}" data-incident="{{ incident.id }}" data-action="{{ key }}" {{ '' if actions[key] else 'disabled' }}>{{ label }}</button>{% endfor %}
+        {% if incident.status == 'RESOLVED' and (incident.assigned_to == current_user.id) %}<button class="btn btn-outline-warning" data-incident="{{ incident.id }}" data-status="CLOSED">Close incident</button>{% endif %}</div>
+      {% else %}<p class="text-muted small mb-0">Only analysts perform response actions. Admins can monitor, edit and manage incidents.</p>{% endif %}
+      <div class="sim-note mt-3">SIMULATION ONLY. These buttons change records in CyberGuard's database. No firewall, account, file or network on this computer is touched.</div></div></div>
+
+    <div class="card mb-3"><div class="card-header">Simulated environment state</div><ul class="list-group list-group-flush">
+      {% for label, value, active in sim_state %}<li class="list-group-item bg-transparent text-light"><div class="small text-muted">{{ label }}</div><span class="{{ 'text-warning' if active else '' }}">{{ value }}</span></li>{% endfor %}</ul></div>
+
+    <div class="card"><div class="card-header">E. Incident timeline</div><div class="card-body"><ul class="timeline">
+      {% for e in timeline %}<li class="{{ e.kind }}"><div class="t">{{ e.time_display }} UTC &middot; {{ e.label }}</div><div class="d">{{ e.detail }}</div></li>{% endfor %}</ul></div></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Evidence {{ incident.incident_number }}{% endblock %}
+{% block content %}
+<a class="small" href="{{ url_for('incidents.incident_detail', incident_id=incident.id) }}">&larr; {{ incident.incident_number }}</a>
+<h1 class="h3 mb-3">Evidence: {{ incident.title }}</h1>
+<div class="sim-note mb-3">All evidence below is fictional training data. IP addresses use reserved documentation ranges; domains end in .invalid.</div>
+{% for e, d in items %}{% include "_evidence_item.html" %}{% endfor %}
+{% endblock %}

@@ -1,0 +1,3 @@
+{% macro sev(value) %}<span class="badge-sev sev-{{ value }}">{{ value }}</span>{% endmacro %}
+{% macro status(value) %}<span class="badge-status st-{{ value }}">{{ value }}</span>{% endmacro %}
+{% macro mark(level) %}{% if level == 'full' %}<span class="text-success">&#10003;</span>{% elif level == 'partial' %}<span class="text-warning">&#126;</span>{% else %}<span class="text-danger">&#10007;</span>{% endif %}{% endmacro %}

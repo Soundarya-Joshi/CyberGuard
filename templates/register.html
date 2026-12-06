@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Register{% endblock %}
+{% block auth %}
+<h1 class="h4 mb-3">Create an analyst account</h1>
+<div class="card"><div class="card-body">
+  <form method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="mb-3"><label class="form-label" for="name">Full name</label><input class="form-control" id="name" name="name" value="{{ name or '' }}" required></div>
+    <div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" id="email" name="email" type="email" value="{{ email or '' }}" required></div>
+    <div class="mb-3"><label class="form-label" for="password">Password</label><input class="form-control" id="password" name="password" type="password" required><div class="form-text">At least 8 characters, with letters and numbers.</div></div>
+    <div class="mb-3"><label class="form-label" for="confirm_password">Confirm password</label><input class="form-control" id="confirm_password" name="confirm_password" type="password" required></div>
+    <button class="btn btn-accent w-100" type="submit">Create account</button>
+  </form>
+  <p class="small text-muted mt-3 mb-0">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+</div></div>
+{% endblock %}

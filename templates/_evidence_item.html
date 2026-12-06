@@ -1,0 +1,17 @@
+{# Renders one evidence record. Expects `e` (Evidence) and `d` (parsed JSON). Jinja autoescapes all values. #}
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between"><span>{{ e.title }}</span><span class="badge text-bg-secondary">{{ e.evidence_type }}</span></div>
+  <div class="card-body">
+    <p class="text-muted small mb-2">{{ e.description }}</p>
+    {% if d.columns %}
+    <div class="table-responsive"><table class="table table-sm evidence-table mb-0">
+      <thead><tr>{% for c in d.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in d.rows %}<tr>{% for cell in row %}<td class="{{ 'bad' if cell in ('FAILED','DENIED','MODIFIED') else '' }}">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}
+    <div class="table-responsive"><table class="table table-sm evidence-table mb-0"><tbody>
+      {% for k, v in d.fields.items() %}<tr><th style="width:35%">{{ k }}</th><td class="{{ 'bad' if v == 'MODIFIED' else '' }}">{{ v }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% endif %}
+  </div>
+</div>

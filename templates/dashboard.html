@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% from "_macros.html" import sev, status %}{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1 class="soc-banner mb-4">CYBERGUARD SECURITY OPERATIONS CENTER</h1>
+<div class="row g-3 mb-4">
+  {% for label, value, cls in [('Total incidents', stats.total, ''), ('Open', stats.open, ''), ('Investigating', stats.investigating, ''), ('Resolved', stats.resolved, ''),
+     ('Critical', stats.critical, 'critical'), ('High', stats.high, 'high'), ('Medium', stats.medium, 'medium'), ('Low', stats.low, 'low'), ('Average response score', stats.average_score ~ ' / 100', '')] %}
+  <div class="col-6 col-md-4 col-xl"><div class="card stat {{ cls }}"><div class="num">{{ value }}</div><div class="lbl">{{ label }}</div></div></div>
+  {% endfor %}
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-md-6 col-xl-3"><div class="card"><div class="card-header">Incidents by severity</div><div class="card-body chart-box"><canvas id="chartSeverity"></canvas></div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card"><div class="card-header">Incidents by type</div><div class="card-body chart-box"><canvas id="chartType"></canvas></div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card"><div class="card-header">Incidents by status</div><div class="card-body chart-box"><canvas id="chartStatus"></canvas></div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card"><div class="card-header">Incidents over time (14 days)</div><div class="card-body chart-box"><canvas id="chartTime"></canvas></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card"><div class="card-header">Latest incidents</div>
+    <div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+      <thead><tr><th>Number</th><th>Title</th><th>Severity</th><th>Status</th><th></th></tr></thead>
+      <tbody>{% for i in recent %}<tr><td>{{ i.incident_number }}</td><td>{{ i.title }}</td><td>{{ sev(i.severity) }}</td><td>{{ status(i.status) }}</td>
+        <td><a class="btn btn-sm btn-outline-info" href="{{ url_for('incidents.incident_detail', incident_id=i.id) }}">Open</a></td></tr>
+      {% else %}<tr><td colspan="5" class="text-muted">No incidents yet.</td></tr>{% endfor %}</tbody>
+    </table></div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-header">{{ 'Recent simulation scores' if current_user.is_admin else 'Your simulation scores' }}</div>
+    <ul class="list-group list-group-flush">
+      {% for s in scores %}<li class="list-group-item d-flex justify-content-between bg-transparent text-light"><span>{{ s.incident.incident_number }}{% if current_user.is_admin %} <small class="text-muted">{{ s.user.name }}</small>{% endif %}</span><strong>{{ s.total_score }}/100</strong></li>
+      {% else %}<li class="list-group-item bg-transparent text-muted">Resolve an incident to earn a score.</li>{% endfor %}
+    </ul></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script><script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endblock %}
